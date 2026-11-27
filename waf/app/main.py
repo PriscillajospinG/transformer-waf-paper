@@ -479,13 +479,20 @@ def infer_malicious_probability(method: str, uri: str):
 
     try:
         text = preprocess_request(method, uri)
-        encoded = tokenizer.encode(text)
-        input_ids = encoded["input_ids"].to(device)
-        attention_mask = encoded["attention_mask"].to(device)
-        with torch.no_grad():
-            outputs = model(input_ids, attention_mask=attention_mask)
-            probs = torch.softmax(outputs, dim=1)
-            return float(probs[0][1].item()), "ok"
+        if hf_checkpoint:
+            # Same call as research/common.py:model_logits, so the deployed
+            # service scores requests exactly as the evaluated checkpoint does.
+            enc = tokenizer(text, truncation=True, max_length=256, return_tensors="pt").to(device)
+            with torch.no_grad():
+                logits = model(**enc).logits
+        else:
+            encoded = tokenizer.encode(text)
+            input_ids = encoded["input_ids"].to(device)
+            attention_mask = encoded["attention_mask"].to(device)
+            with torch.no_grad():
+                logits = model(input_ids, attention_mask=attention_mask)
+        probs = torch.softmax(logits, dim=1)
+        return float(probs[0][1].item()), "ok"
     except Exception as exc:
         log_event("error", "model_inference_failed", error=str(exc), method=method, uri=uri[:128])
         return 0.0, "inference_error"
@@ -538,11 +545,32 @@ def evaluate_request(method: str, uri: str):
     return "allowed", "safe", malicious_prob
 
 
+hf_checkpoint = False
+
+
 def load_artifacts():
-    global model, tokenizer
+    global model, tokenizer, hf_checkpoint
     tokenizer_path = "/app/model/weights/tokenizer.json"
     model_path = "/app/model/weights/waf_model.pth"
+    # Preferred: a Hugging Face checkpoint saved by research/train.py
+    # (config.json + weights + tokenizer files). Using it makes the deployed
+    # model identical to the one evaluated in the paper.
+    hf_dir = os.getenv("HF_MODEL_DIR", "/app/model/weights/hf")
 
+    if os.path.exists(os.path.join(hf_dir, "config.json")):
+        try:
+            from transformers import AutoModelForSequenceClassification, AutoTokenizer
+            tokenizer = AutoTokenizer.from_pretrained(hf_dir)
+            model = AutoModelForSequenceClassification.from_pretrained(hf_dir)
+            model.to(device)
+            model.eval()
+            hf_checkpoint = True
+            log_event("info", "artifacts_loaded", checkpoint="hf", model_dir=hf_dir)
+            return
+        except Exception as exc:
+            log_event("critical", "hf_checkpoint_load_failed", error=str(exc), model_dir=hf_dir)
+
+    hf_checkpoint = False
     try:
         tokenizer = HttpTokenizer(max_len=256)
         if os.path.exists(os.path.dirname(tokenizer_path)):
