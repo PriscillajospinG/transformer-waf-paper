@@ -1,0 +1,26 @@
+Paper ID 702 - Response to Reviewers
+"Realtime Web Attack Detection and Inline Blocking Using a Hybrid Rule Based Transformer For Web Application Firewall"
+
+We thank both reviewers for their positive assessment and for the constructive comments. All changes are listed below.
+
+Reviewer #1
+
+Comment 1: Citations must be in ascending order, not in a random manner. In-text citations must match their corresponding references.
+Response: References are now numbered in the order in which they are first cited in the text. The rows of Table I were reordered so that their citation numbers also appear in ascending order. Every in-text citation was checked against the reference list, and every listed reference is cited in the text.
+
+Comment 2: Improve the related work and provide a detailed review of recent papers.
+Response: Section II has been rewritten and expanded into three parts:
+(a) rule-based and classical learning WAFs, now including Durmuskaya and Bayrakli (2025), Dawadi et al. (2023), ADL-WAF (2025) and the zero-day ensemble of Babaey and Faragardi (2025);
+(b) deep and transformer detectors, now including WADBERT (2026), the hybrid BERT-LSTM of Liu and Dai (2024), command-injection detection by Wang et al. (2024), E-WebGuard (2025), the BERT-based IDS of Yang and Peng (2025) and DistilXIDS (2026);
+(c) adversarial evasion (WAF-A-MoLE, AdvSQLi, GenXSS).
+Each part ends with the gap that the present work addresses.
+
+Comment 3: Not all references are in the same format; some need to be rewritten.
+Response: All references were checked against their publisher records (Crossref, arXiv) and rewritten in a uniform IEEE style. Corrections include: the full title of WADBERT, the complete author lists of the Future Internet cross-dataset study and the SR-BH 2020 dataset paper, missing volume, page and article numbers (e.g., Information Fusion, Scientific Reports, WAF-A-MoLE, BERT), the published ACSAC 2025 workshop version of SecureBERT 2.0, and removal of non-standard notes from several entries.
+
+Reviewer #3
+
+Comment: The paper addresses an important limitation of conventional WAFs, and the integration of a fine-tuned transformer into a real Nginx-based enforcement pipeline makes the research practically significant.
+Response: We thank the reviewer for this encouraging assessment.
+
+Additional changes: the manuscript was revised for clarity and conciseness, the abstract was shortened, and the text now states explicitly that the reported 12.7 ms latency is GPU model-inference time.

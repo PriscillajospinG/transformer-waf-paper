@@ -120,24 +120,47 @@ SR-BH~2020 the model alone fails and the rule layer rescues it, but on newer
 production traffic the rule layer sharply reduces the hybrid's recall.
 
 \section{Related Work}
-Kheddar et al.~\cite{kheddar2025survey} survey transformer and LLM
-approaches to intrusion detection. Most WAFs still depend on
-rule sets such as OWASP CRS~\cite{owaspcrs}. Many machine-learning
-detectors rely on handcrafted features that transfer poorly to new traffic,
-for example a recent decision-tree WAF tested in real time~\cite{mlwaf2025peerj};
-our TF--IDF baselines stand in for this group. Deep and transformer
-detectors now report within-corpus accuracy above $99\%$ on SQLi and
-XSS~\cite{scireports2024novelxsssqli,wadbert2026,zhou2025ewebguard}, while
-domain-adapted or distilled
+\emph{Rule-based and classical learning WAFs.} Production WAFs still rely
+mostly on signature sets such as the OWASP CRS~\cite{owaspcrs}, and a
+survey by Kheddar~\cite{kheddar2025survey} reviews how transformer and
+large language models are being applied to intrusion detection as an
+alternative. On the learning side, Durmu\c{s}kaya and
+Bayrakl{\i}~\cite{mlwaf2025peerj} built a machine-learning WAF against
+injection attacks and compared five classical classifiers on a dataset
+combining CSIC~2010, HTTPParams~2015 and live HTTP requests. Dawadi
+et al.~\cite{dawadi2023lstmwaf} proposed a deep-learning WAF with a
+layered architecture for DDoS, XSS and SQL injection detection, and
+ADL-WAF~\cite{adlwaf2025} uses two machine-learning layers, a decision tree
+for anomaly detection followed by a classifier for threat types. Babaey
+and Faragardi~\cite{zeroday2025ensemble} target zero-day web attacks with a
+one-class ensemble of LSTM, GRU and stacked autoencoders. Many of these
+detectors depend on handcrafted features that transfer poorly to new
+traffic; our TF--IDF baselines represent this group.
+
+\emph{Deep and transformer detectors.} WADBERT~\cite{wadbert2026} encodes
+HTTP requests with a structure-aware dual-channel BERT design that is
+insensitive to parameter order, and deep models now report accuracy
+above $99\%$ within a single corpus for SQLi and
+XSS~\cite{scireports2024novelxsssqli}. Liu and Dai~\cite{liu2024bertlstm}
+pair BERT with an LSTM for SQL-injection detection. Other recent work
+applies deep learning to command injection~\cite{scireports2024cmdi},
+proposes enhanced neural architectures for web attack
+detection~\cite{zhou2025ewebguard}, and uses BERT-based networks for
+intrusion detection~\cite{yang2025bertids}. Cost is a growing concern:
+DistilXIDS~\cite{distilxids2025} is a lightweight, explainable transformer
+for real-time network intrusion detection, and domain-adapted or distilled
 encoders~\cite{aghaei2022securebert,aghaei2025securebert2,sanh2019distilbert}
-try to cut inference cost. On the attacker's side, WAF-A-MoLE~\cite{demetrio2020wafamole}
-demonstrated that ML-based WAFs can be bypassed with mutated payloads,
-and later studies produced adversarial SQL injections against commercial
-WAF services~\cite{advsqli2024} and XSS payloads and rules written by
-LLMs~\cite{genxss2025}. Few transformer-WAF papers test against such
-mutations, and we found none that places a transformer behind a reverse
-proxy and reports the latency and false-positive cost. Table~\ref{tab:compare}
-summarises these differences.
+aim at the same goal. These studies evaluate offline, on a fixed corpus,
+and do not run the model inside a request path.
+
+\emph{Adversarial evasion.} WAF-A-MoLE~\cite{demetrio2020wafamole} showed
+that ML-based WAFs can be bypassed with mutated payloads, AdvSQLi
+generated adversarial SQL injections against commercial WAF
+services~\cite{advsqli2024}, and GenXSS used LLMs to write XSS payloads
+and matching rules~\cite{genxss2025}. Few transformer-WAF papers test
+against such mutations, and we found none that places a transformer behind
+a reverse proxy and reports both the latency and the false-positive cost.
+Table~\ref{tab:compare} summarises these differences.
 
 \begin{table*}[t]
 \centering
@@ -153,10 +176,10 @@ work; \textbf{---} = not reported there; ``part.'' = partially.}
 Work & Approach & Headline result as reported & Inline & Latency & FPR ctrl. & Cross-data \\
 \midrule
 OWASP CRS~\cite{owaspcrs}              & Signature rules & Reference rule set (rules-only F1 $0.567$ here) & \checkmark & part. & manual & --- \\
-Deep SQLi/XSS~\cite{scireports2024novelxsssqli} & Deep learning & Accuracy $99.77\%$ on CSIC~2010 & --- & --- & --- & --- \\
 WADBERT~\cite{wadbert2026}             & Dual-channel BERT & F1 $99.63\%$ (CSIC), $99.50\%$ (SR-BH), trained per corpus & --- & --- & --- & --- \\
-BERT--LSTM~\cite{liu2024bertlstm}      & BERT + LSTM     & Accuracy $0.973$, F1 $0.958$ on SQLi detection & --- & --- & --- & --- \\
+Deep SQLi/XSS~\cite{scireports2024novelxsssqli} & Deep learning & Accuracy $99.77\%$ on CSIC~2010 & --- & --- & --- & --- \\
 ADL-WAF~\cite{adlwaf2025}              & Decision tree + SVM & Accuracy $99.88\%$, precision $100\%$, five datasets & --- & --- & part. & --- \\
+BERT--LSTM~\cite{liu2024bertlstm}      & BERT + LSTM     & Accuracy $0.973$, F1 $0.958$ on SQLi detection & --- & --- & --- & --- \\
 WAF-A-MoLE~\cite{demetrio2020wafamole} & Evasion attack  & Mutates payloads past ML-based WAFs & --- & --- & --- & --- \\
 \textbf{This work}                     & Rules + BERT, inline & F1 $0.949$, FPR $0.064$, $12.7$~ms median, $0.12\%$ evasion (hybrid $0\%$), two unseen corpora & \checkmark & \checkmark & \checkmark & \checkmark \\
 \bottomrule
@@ -167,8 +190,8 @@ Table~\ref{tab:compare} shows two things. The cited detectors report
 higher in-corpus scores than ours (F1 $99.63\%$ against $0.949$), yet each
 is an offline classifier evaluated on its own corpus, and none reports
 per-request cost or false positives at a fixed threshold. Ours is the only
-system assessed on all four deployment properties. It blocks inline with a
-median of $12.7$~ms ($82$ requests/s per process). Compared with the
+system assessed on all four deployment properties. Its model inference
+takes a median of $12.7$~ms on a GPU ($82$ requests/s per process). Compared with the
 signature engine alone, it raises F1 from $0.567$ to $0.949$ and lowers FPR
 from $0.209$ to $0.064$; with a higher threshold, FPR falls to $0.026$ at
 a recall of $0.880$. Mutation evasion is $0.12\%$ for the model and zero for
@@ -477,14 +500,16 @@ shared pattern, which makes it the hardest class for both detectors.
 When the model's decision threshold is moved from $0.50$ up to $0.98$,
 recall goes from $0.930$ to $0.880$ and FPR from $0.064$ to $0.026$. A
 single request takes a median of $12.7$~ms of GPU inference
-($p99{=}18.2$~ms). Throughput for one inference process is obtained from
+($p99{=}18.2$~ms). These figures cover model inference only; the Nginx
+sub-request round trip and rule matching were not timed end to end. Throughput for one inference process is obtained from
 the mean per-request latency $\bar\ell$ in milliseconds,
 \begin{equation}
 \mathrm{RPS} = \frac{1000}{\bar\ell},
 \label{eq:rps}
 \end{equation}
 which yields the $82$ requests per second per process of
-Table~\ref{tab:latency}, quick enough for inline use. In the adversarial
+Table~\ref{tab:latency}. This suggests the model is fast enough for
+inline use, but the full request-path overhead is still to be measured. In the adversarial
 test, $B\subset\mathcal{X}_{\text{mal}}$ is the set of malicious requests
 that a configuration blocks at first, and $m:\text{URI}\to\text{URI}$ is
 one of the six semantics-preserving mutations. For that configuration's
@@ -507,7 +532,7 @@ results below tell us more.
 
 \begin{table}[t]
 \centering
-\caption{Inline Latency (Tesla T4) and Adversarial Evasion (6 Mutation Families)}
+\caption{Model Inference Latency (Tesla T4) and Adversarial Evasion (6 Mutation Families)}
 \label{tab:latency}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
